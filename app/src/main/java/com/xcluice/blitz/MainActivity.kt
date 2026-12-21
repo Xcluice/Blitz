@@ -41,6 +41,7 @@ import androidx.core.content.ContextCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.xcluice.blitz.engine.Blitz
+import com.xcluice.blitz.engine.shareItems
 import com.xcluice.blitz.engine.Item
 import com.xcluice.blitz.engine.Pairing
 import com.xcluice.blitz.engine.Phase
@@ -662,7 +663,8 @@ fun BlitzRoot() {
                                 picking = false
                             }
                         },
-                        onOpen = { parts -> openItems(ctx, scope, parts) }
+                        onOpen = { parts -> openItems(ctx, scope, parts) },
+                        onShare = { parts, pkg -> shareItems(ctx, parts, pkg) }
                     )
                 }
             }

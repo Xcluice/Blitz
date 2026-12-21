@@ -48,6 +48,7 @@ import com.xcluice.blitz.engine.Request
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.xcluice.blitz.engine.Role
+import com.xcluice.blitz.engine.WHATSAPP_PACKAGE
 import com.xcluice.blitz.engine.UiState
 import java.util.Locale
 
@@ -485,7 +486,8 @@ fun RunScreen(
     onAccept: () -> Unit,
     onDecline: () -> Unit,
     onCancel: () -> Unit,
-    onOpen: (List<Item>) -> Unit
+    onOpen: (List<Item>) -> Unit,
+    onShare: (List<Item>, String?) -> Unit = { _, _ -> }
 ) {
     val sending = st.role == Role.SEND
     val view = LocalView.current
@@ -525,7 +527,7 @@ fun RunScreen(
                 }
                 Phase.WAITING -> if (st.code != null) CodePanel(st.code) else WaitingPanel(st.qr, myName, myAvatar, request, hostError, onAccept, onDecline)
                 Phase.TRANSFERRING -> TransferPanel(st, sending)
-                Phase.DONE -> DonePanel(st, sending, onOpen)
+                Phase.DONE -> DonePanel(st, sending, onOpen, onShare)
                 Phase.ERROR -> {
                     Glass(Modifier.fillMaxWidth().align(Alignment.Center), radius = 24.dp) {
                         Text(
@@ -825,7 +827,12 @@ private fun Tile(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun DonePanel(st: UiState, sending: Boolean, onOpen: (List<Item>) -> Unit) {
+private fun DonePanel(
+    st: UiState,
+    sending: Boolean,
+    onOpen: (List<Item>) -> Unit,
+    onShare: (List<Item>, String?) -> Unit
+) {
     val pop = remember { Animatable(0f) }
     val view = LocalView.current
     LaunchedEffect(Unit) {
@@ -889,12 +896,34 @@ private fun DonePanel(st: UiState, sending: Boolean, onOpen: (List<Item>) -> Uni
                             if (!sending && item.uri != null) {
                                 Spacer(Modifier.width(8.dp))
                                 GhostButton(
+                                    text = "Share",
+                                    onClick = { onShare(row.parts, null) }
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                GhostButton(
                                     text = if (item.mime == APK_MIME || isBundle(item.name)) "Install" else "Open",
                                     onClick = { onOpen(row.parts) }
                                 )
                             }
                         }
                     }
+                }
+            }
+            if (!sending && st.items.any { it.uri != null }) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    GhostButton(
+                        text = "Share via apps",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onShare(groupReceived(st.items).flatMap { it.parts }, null) }
+                    )
+                    GhostButton(
+                        text = "WhatsApp",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onShare(groupReceived(st.items).flatMap { it.parts }, WHATSAPP_PACKAGE) }
+                    )
                 }
             }
             if (!sending) {
